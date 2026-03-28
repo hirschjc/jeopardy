@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jeopardy Practice</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #060CE9;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #FFD700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      margin-bottom: 8px;
+    }
+
+    #subtitle {
+      font-size: 0.9rem;
+      color: #aac4ff;
+      margin-bottom: 30px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Start / Results / Stats screens ── */
+    #start-screen, #results-screen, #stats-screen {
+      text-align: center;
+      max-width: 500px;
+    }
+
+    #start-screen p {
+      color: #aac4ff;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    button.primary {
+      background: #FFD700;
+      color: #060CE9;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      margin: 8px;
+    }
+
+    button.primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+    button.primary:active { transform: translateY(0); }
+
+    /* ── Game screen ── */
+    #game-screen { width: 100%; max-width: 700px; }
+
+    #progress-bar-wrap {
+      background: rgba(255,255,255,0.15);
+      border-radius: 4px;
+      height: 6px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    #progress-bar {
+      height: 100%;
+      background: #FFD700;
+      transition: width 0.3s ease;
+    }
+
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+      color: #aac4ff;
+    }
+
+    #q-counter { font-weight: bold; color: #fff; }
+
+    /* Timer */
+    #timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #timer-ring {
+      width: 48px;
+      height: 48px;
+      transform: rotate(-90deg);
+    }
+
+    #timer-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+
+    #timer-bg { stroke: rgba(255,255,255,0.2); }
+
+    #timer-fg {
+      stroke: #FFD700;
+      stroke-linecap: round;
+      stroke-dasharray: 126;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear, stroke 0.3s;
+    }
+
+    #timer-text {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #FFD700;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    /* Clue card */
+    #clue-card {
+      background: #060CE9;
+      border: 3px solid #FFD700;
+      border-radius: 10px;
+      padding: 32px 28px;
+      text-align: center;
+      margin-bottom: 24px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    #clue-category {
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #FFD700;
+      font-weight: bold;
+    }
+
+    #clue-text {
+      font-size: 1.25rem;
+      line-height: 1.5;
+      color: #fff;
+    }
+
+    /* Answer area */
+    #answer-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #answer-label {
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #aac4ff;
+    }
+
+    #answer-input {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.1rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #answer-input:focus { border-color: #FFD700; }
+    #answer-input::placeholder { color: rgba(255,255,255,0.3); }
+
+    #answer-input.correct { border-color: #4caf50; background: rgba(76,175,80,0.15); }
+    #answer-input.incorrect { border-color: #f44336; background: rgba(244,67,54,0.15); }
+
+    #submit-btn {
+      align-self: flex-end;
+      background: #FFD700;
+      color: #060CE9;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    #submit-btn:hover { opacity: 0.9; }
+
+    #pause-btn {
+      background: rgba(255,215,0,0.15);
+      border: 2px solid #FFD700;
+      color: #FFD700;
+      font-size: 1.1rem;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 0.15s;
+      min-width: 36px;
+    }
+    #pause-btn:hover { background: rgba(255,215,0,0.3); }
+
+    #pause-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6,12,233,0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    #pause-overlay.hidden { display: none; }
+    #pause-box {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+    #pause-title {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #FFD700;
+      letter-spacing: 4px;
+    }
+
+    /* Saved session banner on start screen */
+    #saved-session-banner {
+      background: rgba(255,215,0,0.12);
+      border: 1px solid #FFD700;
+      border-radius: 8px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: #FFD700;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    #saved-session-banner.hidden { display: none; }
+    #saved-session-info { color: #aac4ff; font-size: 0.82rem; }
+
+    /* Feedback overlay */
+    #feedback {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    #feedback.correct { background: rgba(76,175,80,0.2); border: 1px solid #4caf50; }
+    #feedback.incorrect { background: rgba(244,67,54,0.15); border: 1px solid #f44336; }
+
+    #feedback .correct-answer {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: #aac4ff;
+    }
+
+    #next-btn {
+      margin-top: 12px;
+      background: transparent;
+      border: 2px solid #FFD700;
+      color: #FFD700;
+      padding: 10px 24px;
+      font-size: 0.95rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #next-btn:hover { background: rgba(255,215,0,0.15); }
+
+    /* Results */
+    #score-display {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #FFD700;
+      margin: 20px 0 8px;
+    }
+
+    #score-label { color: #aac4ff; margin-bottom: 24px; }
+
+    #results-breakdown {
+      background: rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+      text-align: left;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .result-item {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .result-item:last-child { border-bottom: none; }
+    .result-item .ri-cat { color: #FFD700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+    .result-item .ri-q { color: #fff; margin: 2px 0; }
+    .result-item .ri-your { color: #aac4ff; }
+    .result-item .ri-correct { color: #4caf50; }
+    .result-item .ri-wrong { color: #f44336; }
+    .result-item .ri-skipped { color: #ff9800; }
+
+    /* Cheat detection UI */
+    .cheat-indicator {
+      font-size: 1rem;
+      margin-left: 6px;
+      cursor: help;
+    }
+
+    .dispute-btn {
+      background: rgba(255,215,0,0.15);
+      border: 1px solid #FFD700;
+      color: #FFD700;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s;
+    }
+
+    .dispute-btn:hover {
+      background: rgba(255,215,0,0.25);
+    }
+
+    /* No data screen */
+    #no-data-screen {
+      text-align: center;
+      max-width: 560px;
+    }
+
+    #no-data-screen code {
+      background: rgba(255,255,255,0.1);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    #no-data-screen ol {
+      text-align: left;
+      margin: 16px 0 24px 20px;
+      line-height: 2;
+      color: #aac4ff;
+    }
+
+    /* Stats screen */
+    #stats-screen {
+      width: 100%;
+      max-width: 700px;
+    }
+
+    #stats-screen h2 {
+      color: #FFD700;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+    }
+
+    #stats-history, #stats-categories {
+      background: rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    #stats-history h3, #stats-categories h3 {
+      color: #FFD700;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .stats-empty {
+      color: #aac4ff;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .session-item, .category-item {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.9rem;
+      color: #fff;
+    }
+
+    .session-item:last-child, .category-item:last-child {
+      border-bottom: none;
+    }
+
+    .session-date {
+      color: #aac4ff;
+      font-size: 0.8rem;
+    }
+
+    .category-name {
+      color: #FFD700;
+      font-weight: bold;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none; /* Don't block interaction */
+      z-index: 9999;
+    }
+
+    /* Celebration message */
+    #celebration-msg {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #FFD700;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+      pointer-events: none;
+      z-index: 10000;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+
+    #celebration-msg.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Jeopardy Practice</h1>
+<p id="subtitle">Online Test Prep</p>
+
+<!-- Confetti canvas (fixed position, doesn't block interaction) -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Celebration message -->
+<div id="celebration-msg">Jeopardy-ready! 🎉</div>
+
+<!-- No data screen -->
+<div id="no-data-screen" class="hidden">
+  <p style="color:#FFD700; font-size:1.1rem; margin-bottom:16px;">questions.json not found</p>
+  <p style="color:#aac4ff; line-height:1.6; margin-bottom:16px;">To get started:</p>
+  <ol>
+    <li>Download <strong>combined_season1-41.tsv</strong> from<br>
+      <a href="https://github.com/jwolle1/jeopardy_clue_dataset/releases/tag/v41" target="_blank" style="color:#FFD700;">github.com/jwolle1/jeopardy_clue_dataset</a>
+    </li>
+    <li>Place it in the same folder as <code>prepare_questions.py</code></li>
+    <li>Run: <code>python3 prepare_questions.py</code></li>
+    <li>Reload this page</li>
+  </ol>
+</div>
+
+<!-- Start screen -->
+<div id="start-screen" class="hidden">
+  <div id="saved-session-banner" class="hidden">
+    ⚡ You have a saved session in progress
+    <div id="saved-session-info"></div>
+    <div style="display:flex;gap:10px;">
+      <button class="primary" id="resume-saved-btn">Resume Session</button>
+      <button class="primary" id="discard-saved-btn" style="background:rgba(255,255,255,0.15);color:#fff;">Discard</button>
+    </div>
+  </div>
+  <p>50 clues per session &bull; 20 seconds each &bull; Geography boosted 3×</p>
+  <button class="primary" id="start-btn">New Game</button>
+  <button class="primary" id="stats-btn-start">Stats</button>
+</div>
+
+<!-- Game screen -->
+<div id="game-screen" class="hidden">
+  <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+
+  <div id="hud">
+    <span id="q-counter">Question 1 / 50</span>
+    <div id="timer-wrap">
+      <svg id="timer-ring" viewBox="0 0 44 44">
+        <circle class="timer-bg" cx="22" cy="22" r="20" id="timer-bg"></circle>
+        <circle cx="22" cy="22" r="20" id="timer-fg"></circle>
+      </svg>
+      <span id="timer-text">20</span>
+      <button id="pause-btn" title="Pause">⏸</button>
+    </div>
+    <span id="score-hud">Score: 0 / 0</span>
+  </div>
+
+  <div id="pause-overlay" class="hidden">
+    <div id="pause-box">
+      <div id="pause-title">⏸ PAUSED</div>
+      <button class="primary" id="resume-btn">Resume</button>
+      <button class="primary" id="save-quit-btn" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.4);">💾 Save &amp; Quit</button>
+    </div>
+  </div>
+
+  <div id="clue-card">
+    <div id="clue-category">Category</div>
+    <div id="clue-text">Clue text goes here.</div>
+  </div>
+
+  <div id="answer-area">
+    <div id="answer-label">What is...</div>
+    <input type="text" id="answer-input" placeholder="Type your answer and press Enter" autocomplete="off" />
+    <button id="submit-btn">Submit</button>
+  </div>
+
+  <div id="feedback">
+    <div id="feedback-msg"></div>
+    <div class="correct-answer" id="correct-answer-display"></div>
+    <button id="next-btn">Next →</button>
+  </div>
+</div>
+
+<!-- Results screen -->
+<div id="results-screen" class="hidden">
+  <div id="score-display"></div>
+  <div id="score-label"></div>
+  <div id="results-breakdown"></div>
+  <button class="primary" id="play-again-btn">Play Again</button>
+  <button class="primary" id="stats-btn-results">Stats</button>
+</div>
+
+<!-- Stats screen -->
+<div id="stats-screen" class="hidden">
+  <h2>Statistics</h2>
+  
+  <div id="stats-history">
+    <h3>Session History</h3>
+    <div id="session-list">
+      <div class="stats-empty">No sessions yet. Complete a practice session to see your stats!</div>
+    </div>
+  </div>
+
+  <div id="stats-categories">
+    <h3>Category Performance</h3>
+    <div id="category-list">
+      <div class="stats-empty">No data yet. Complete a practice session to see category breakdown!</div>
+    </div>
+  </div>
+
+  <button class="primary" id="back-btn">Back</button>
+  <button class="primary" id="reset-stats-btn">Reset Stats</button>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const TOTAL_QUESTIONS = 50;
+const TIMER_SECONDS = 20;
+const GEO_WEIGHT = 3; // geography appears this many times more often
+
+// ── CheatDetector Module ───────────────────────────────────────────────────
+const CheatDetector = {
+  // Internal state - tracks signals for current question
+  _pasteDetected: false,
+  _focusLossDetected: false,
+  _questionStartTime: 0,
+
+  /**
+   * Reset all signals for a new question
+   * Call this at the start of each question
+   */
+  reset() {
+    this._pasteDetected = false;
+    this._focusLossDetected = false;
+    this._questionStartTime = Date.now();
+  },
+
+  /**
+   * Signal handler: paste event occurred
+   */
+  onPaste() {
+    this._pasteDetected = true;
+  },
+
+  /**
+   * Signal handler: window/tab lost focus
+   */
+  onFocusLoss() {
+    this._focusLossDetected = true;
+  },
+
+  /**
+   * Evaluate all accumulated signals and return array of CheatSignal strings
+   * @param {string} answer - The user's submitted answer (raw, not normalized)
+   * @param {number} elapsed - Time elapsed in seconds since question start
+   * @returns {string[]} Array of CheatSignal: 'paste' | 'focus_loss' | 'fast_long'
+   */
+  getFlags(answer, elapsed) {
+    const flags = [];
+
+    // Check paste signal
+    if (this._pasteDetected) {
+      flags.push('paste');
+    }
+
+    // Check focus loss signal (only if answer is non-empty)
+    if (this._focusLossDetected && answer.trim() !== '') {
+      flags.push('focus_loss');
+    }
+
+    // Check fast_long signal: elapsed < 3s AND normalized answer length > 15
+    if (elapsed < 3) {
+      const normalized = normalizeAnswer(answer);
+      if (normalized.length > 15) {
+        flags.push('fast_long');
+      }
+    }
+
+    return flags;
+  }
+};
+
+// ── ConfettiEngine Module ─────────────────────────────────────────────────
+/**
+ * ConfettiEngine creates a canvas-based particle system for celebration animations.
+ * Pure JS implementation with no external dependencies.
+ * 
+ * Usage:
+ *   const engine = new ConfettiEngine(canvasElement);
+ *   engine.launch(); // Spawns ~150 particles and animates for ~4 seconds
+ */
+class ConfettiEngine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.particles = [];
+    this.running = false;
+    this.animationFrame = null;
+    
+    // Set canvas size to match viewport
+    this.resizeCanvas();
+    window.addEventListener('resize', () => this.resizeCanvas());
+  }
+
+  resizeCanvas() {
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  }
+
+  /**
+   * Launch the confetti animation
+   * Spawns ~150 particles with random properties and starts animation loop
+   */
+  launch() {
+    // Stop any existing animation
+    if (this.running) {
+      this.stop();
+    }
+
+    // Color palette: gold, white, blue, red, teal, yellow
+    const COLORS = ['#FFD700', '#ffffff', '#060CE9', '#ff6b6b', '#4ecdc4', '#ffe66d'];
+    
+    // Spawn ~150 particles
+    this.particles = Array.from({ length: 150 }, () => ({
+      x: Math.random() * this.canvas.width,
+      y: -10, // Start above viewport
+      vx: (Math.random() - 0.5) * 6, // Horizontal velocity
+      vy: Math.random() * 4 + 2, // Vertical velocity (downward)
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      size: Math.random() * 8 + 4, // Size between 4-12px
+      rotation: Math.random() * Math.PI * 2, // Initial rotation
+      rotationSpeed: (Math.random() - 0.5) * 0.2, // Rotation speed
+      life: 1.0, // Life starts at 1.0 (full opacity)
+      decay: Math.random() * 0.01 + 0.008, // Decay rate (0.008-0.018)
+    }));
+
+    this.running = true;
+    this._animate();
+  }
+
+  /**
+   * Animation loop - updates and renders particles each frame
+   * Self-terminates when all particles have decayed
+   */
+  _animate() {
+    if (!this.running) return;
+
+    // Clear canvas
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Filter out dead particles
+    this.particles = this.particles.filter(p => p.life > 0);
+
+    // Update and render each particle
+    for (const p of this.particles) {
+      // Apply gravity
+      p.vy += 0.1;
+      
+      // Update position
+      p.x += p.vx;
+      p.y += p.vy;
+      
+      // Update rotation
+      p.rotation += p.rotationSpeed;
+      
+      // Decay life (fade out)
+      p.life -= p.decay;
+
+      // Render particle
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, p.life); // Fade based on life
+      this.ctx.fillStyle = p.color;
+      this.ctx.translate(p.x, p.y);
+      this.ctx.rotate(p.rotation);
+      // Draw rectangle (slightly taller than wide for confetti look)
+      this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      this.ctx.restore();
+    }
+
+    // Continue animation if particles remain
+    if (this.particles.length > 0) {
+      this.animationFrame = requestAnimationFrame(() => this._animate());
+    } else {
+      this.running = false;
+    }
+  }
+
+  /**
+   * Stop the animation and clear particles
+   */
+  stop() {
+    this.running = false;
+    if (this.animationFrame) {
+      cancelAnimationFrame(this.animationFrame);
+      this.animationFrame = null;
+    }
+    this.particles = [];
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+}
+
+// ── SaveManager Module ─────────────────────────────────────────────────────
+/**
+ * SaveManager persists mid-session state to localStorage so the user can
+ * close the browser and resume exactly where they left off.
+ *
+ * Saved state includes:
+ *   sessionQuestions, currentIndex, correctCount, results, timeLeft, savedAt
+ */
+const SaveManager = {
+  KEY: 'jeopardy_saved_session',
+
+  save(state) {
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify({ ...state, savedAt: new Date().toISOString() }));
+      return true;
+    } catch (e) {
+      console.warn('SaveManager: save failed', e);
+      return false;
+    }
+  },
+
+  load() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      console.warn('SaveManager: load failed', e);
+      return null;
+    }
+  },
+
+  clear() {
+    try { localStorage.removeItem(this.KEY); } catch (e) { /* silent */ }
+  },
+
+  hasSave() {
+    return !!localStorage.getItem(this.KEY);
+  }
+};
+
+// ── StatsManager Module ────────────────────────────────────────────────────
+/**
+ * StatsManager handles all localStorage operations for session history,
+ * category stats, and cheat detection tracking.
+ * 
+ * localStorage keys (all prefixed with 'jeopardy_'):
+ * - jeopardy_sessions: SessionRecord[] array
+ * - jeopardy_category_stats: CategoryStats object
+ * - jeopardy_cheat_bucket: SuspectedCheatsRecord object
+ * - jeopardy_last_session_results: QuestionResult[] array (most recent session only)
+ */
+const StatsManager = {
+  // localStorage key constants
+  KEYS: {
+    SESSIONS: 'jeopardy_sessions',
+    CATEGORY_STATS: 'jeopardy_category_stats',
+    CHEAT_BUCKET: 'jeopardy_cheat_bucket',
+    LAST_SESSION_RESULTS: 'jeopardy_last_session_results'
+  },
+
+  /**
+   * Helper: safely get from localStorage with fallback
+   * @param {string} key - localStorage key
+   * @param {*} fallback - value to return if key doesn't exist or error occurs
+   * @returns {*} parsed value or fallback
+   */
+  _lsGet(key, fallback) {
+    try {
+      const item = localStorage.getItem(key);
+      return item ? JSON.parse(item) : fallback;
+    } catch (e) {
+      console.warn(`localStorage get failed for ${key}:`, e);
+      return fallback;
+    }
+  },
+
+  /**
+   * Helper: safely set to localStorage
+   * @param {string} key - localStorage key
+   * @param {*} value - value to store (will be JSON stringified)
+   */
+  _lsSet(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      console.warn(`localStorage set failed for ${key}:`, e);
+      // Silent failure - app continues without persistence
+    }
+  },
+
+  /**
+   * Save a completed session record to localStorage
+   * @param {SessionRecord} record - Session summary to save
+   * SessionRecord: {
+   *   id: string,
+   *   timestamp: string (ISO 8601),
+   *   totalQuestions: number (always 50),
+   *   correct: number (excluding undisputed cheat flags),
+   *   incorrect: number (excluding undisputed cheat flags),
+   *   skipped: number (timed out with no input),
+   *   cheatFlagged: number (undisputed cheat flags),
+   *   disputed: number (flags the user contested),
+   *   pct: number (correct / totalQuestions * 100, rounded)
+   * }
+   */
+  saveSession(record) {
+    const sessions = this._lsGet(this.KEYS.SESSIONS, []);
+    sessions.push(record);
+    this._lsSet(this.KEYS.SESSIONS, sessions);
+  },
+
+  /**
+   * Get all saved session records
+   * @returns {SessionRecord[]} Array of session records (empty array if none)
+   */
+  getSessions() {
+    return this._lsGet(this.KEYS.SESSIONS, []);
+  },
+
+  /**
+   * Get category statistics
+   * @returns {CategoryStats} Object mapping Category_Type to {seen, correct}
+   * CategoryStats: {
+   *   [categoryType: string]: {
+   *     seen: number,
+   *     correct: number
+   *   }
+   * }
+   */
+  getCategoryStats() {
+    return this._lsGet(this.KEYS.CATEGORY_STATS, {});
+  },
+
+  /**
+   * Update category statistics based on session results
+   * @param {QuestionResult[]} results - Array of question results from completed session
+   * QuestionResult: {
+   *   category: string,
+   *   categoryType: string,
+   *   question: string,
+   *   correctAnswer: string,
+   *   userAnswer: string,
+   *   isCorrect: boolean,
+   *   isSkipped: boolean,
+   *   cheatFlags: string[],
+   *   disputed: boolean
+   * }
+   * 
+   * Excludes undisputed cheat-flagged answers from stats.
+   * Includes disputed answers in stats.
+   */
+  updateCategoryStats(results) {
+    const stats = this.getCategoryStats();
+
+    for (const result of results) {
+      const categoryType = result.categoryType || getCategoryType(result.category);
+      
+      // Skip undisputed cheat-flagged answers
+      const isUndisputedCheat = result.cheatFlags && result.cheatFlags.length > 0 && !result.disputed;
+      if (isUndisputedCheat) {
+        continue;
+      }
+
+      // Initialize category if not seen before
+      if (!stats[categoryType]) {
+        stats[categoryType] = { seen: 0, correct: 0 };
+      }
+
+      // Update counts
+      stats[categoryType].seen++;
+      if (result.isCorrect) {
+        stats[categoryType].correct++;
+      }
+    }
+
+    this._lsSet(this.KEYS.CATEGORY_STATS, stats);
+  },
+
+  /**
+   * Get suspected cheats record
+   * @returns {SuspectedCheatsRecord} Cheat tracking data
+   * SuspectedCheatsRecord: {
+   *   lifetimeTotal: number,
+   *   bySession: {
+   *     [sessionId: string]: number
+   *   }
+   * }
+   */
+  getSuspectedCheats() {
+    return this._lsGet(this.KEYS.CHEAT_BUCKET, {
+      lifetimeTotal: 0,
+      bySession: {}
+    });
+  },
+
+  /**
+   * Update suspected cheats bucket with session data
+   * @param {string} sessionId - Session identifier
+   * @param {number} cheatCount - Number of undisputed cheat flags in this session
+   */
+  updateSuspectedCheats(sessionId, cheatCount) {
+    const cheats = this.getSuspectedCheats();
+    cheats.lifetimeTotal += cheatCount;
+    cheats.bySession[sessionId] = cheatCount;
+    this._lsSet(this.KEYS.CHEAT_BUCKET, cheats);
+  },
+
+  /**
+   * Save the most recent session's detailed results
+   * @param {QuestionResult[]} results - Array of question results
+   */
+  saveLastSessionResults(results) {
+    this._lsSet(this.KEYS.LAST_SESSION_RESULTS, results);
+  },
+
+  /**
+   * Get the most recent session's detailed results
+   * @returns {QuestionResult[]} Array of question results (empty array if none)
+   */
+  getLastSessionResults() {
+    return this._lsGet(this.KEYS.LAST_SESSION_RESULTS, []);
+  },
+
+  /**
+   * Reset all stats - clears all four localStorage keys
+   * Should be called with user confirmation
+   */
+  resetAll() {
+    try {
+      localStorage.removeItem(this.KEYS.SESSIONS);
+      localStorage.removeItem(this.KEYS.CATEGORY_STATS);
+      localStorage.removeItem(this.KEYS.CHEAT_BUCKET);
+      localStorage.removeItem(this.KEYS.LAST_SESSION_RESULTS);
+      return true;
+    } catch (e) {
+      console.warn('localStorage reset failed:', e);
+      return false;
+    }
+  }
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allQuestions = { geography: [], other: [] };
+let sessionQuestions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let results = [];
+let timerInterval = null;
+let timeLeft = TIMER_SECONDS;
+let answered = false;
+let questionStartTime = 0; // Track when current question started
+let isPaused = false;
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const screens = {
+  noData: document.getElementById('no-data-screen'),
+  start:  document.getElementById('start-screen'),
+  game:   document.getElementById('game-screen'),
+  results:document.getElementById('results-screen'),
+  stats:  document.getElementById('stats-screen'),
+};
+
+const progressBar   = document.getElementById('progress-bar');
+const qCounter      = document.getElementById('q-counter');
+const scoreHud      = document.getElementById('score-hud');
+const timerFg       = document.getElementById('timer-fg');
+const timerText     = document.getElementById('timer-text');
+const clueCategory  = document.getElementById('clue-category');
+const clueText      = document.getElementById('clue-text');
+const answerInput   = document.getElementById('answer-input');
+const submitBtn     = document.getElementById('submit-btn');
+const feedback      = document.getElementById('feedback');
+const feedbackMsg   = document.getElementById('feedback-msg');
+const correctAnsDisplay = document.getElementById('correct-answer-display');
+const nextBtn       = document.getElementById('next-btn');
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const res = await fetch('questions.json');
+    if (!res.ok) throw new Error('not found');
+    allQuestions = await res.json();
+    if (!allQuestions.geography?.length && !allQuestions.other?.length) throw new Error('empty');
+    showScreen('start');
+    checkForSavedSession();
+  } catch {
+    showScreen('noData');
+  }
+}
+
+// ── State Machine & Screen Navigation ─────────────────────────────────────
+// State flow: NoData → Start → Game → Results → Stats
+// Stats is accessible from Start or Results, with Back button returning to previous screen
+
+let previousScreen = 'start'; // Track where we came from for Stats "Back" button
+
+function showScreen(name) {
+  // Hide all screens
+  Object.values(screens).forEach(s => s.classList.add('hidden'));
+  
+  // Show requested screen
+  if (screens[name]) {
+    screens[name].classList.remove('hidden');
+  } else {
+    console.error(`Unknown screen: ${name}`);
+    screens.start.classList.remove('hidden'); // Fallback to start
+  }
+}
+
+// ── Category Type Mapping ──────────────────────────────────────────────────
+/**
+ * Maps a Jeopardy category to one of 8 Category_Types based on keyword matching.
+ * Priority order: Geography → Science & Nature → History → Pop Culture → 
+ *                 Literature → Sports → Food & Drink → Other
+ * 
+ * @param {string} category - The category name from the question
+ * @returns {string} One of: "Geography", "Science & Nature", "History", 
+ *                   "Pop Culture", "Literature", "Sports", "Food & Drink", "Other"
+ */
+function getCategoryType(category) {
+  const lower = category.toLowerCase();
+
+  // 1. Geography
+  const geoKeywords = [
+    'geography', 'world capitals', 'capitals', 'countries', 'continents', 
+    'rivers', 'mountains', 'oceans', 'states', 'cities', 'nations', 'flags', 
+    'borders', 'islands', 'lakes', 'maps', 'europe', 'africa', 'asia', 
+    'americas', 'middle east', 'south america', 'north america', 
+    'around the world', 'world geography', 'u.s. geography', 'us geography'
+  ];
+  if (geoKeywords.some(kw => lower.includes(kw))) {
+    return "Geography";
+  }
+
+  // 2. Science & Nature
+  const scienceKeywords = [
+    'science', 'biology', 'chemistry', 'physics', 'nature', 'animals', 
+    'medicine', 'anatomy', 'astronomy', 'space'
+  ];
+  if (scienceKeywords.some(kw => lower.includes(kw))) {
+    return "Science & Nature";
+  }
+
+  // 3. History
+  const historyKeywords = [
+    'history', 'american history', 'world history', 'historical', 'ancient', 
+    'war', 'presidents'
+  ];
+  if (historyKeywords.some(kw => lower.includes(kw))) {
+    return "History";
+  }
+
+  // 4. Pop Culture
+  const popCultureKeywords = [
+    'pop culture', 'movies', 'film', 'television', 'tv', 'music', 
+    'celebrities', 'entertainment', 'oscar', 'grammy'
+  ];
+  if (popCultureKeywords.some(kw => lower.includes(kw))) {
+    return "Pop Culture";
+  }
+
+  // 5. Literature
+  const literatureKeywords = [
+    'literature', 'books', 'authors', 'poetry', 'novels', 'shakespeare', 
+    'fiction'
+  ];
+  if (literatureKeywords.some(kw => lower.includes(kw))) {
+    return "Literature";
+  }
+
+  // 6. Sports
+  const sportsKeywords = [
+    'sports', 'football', 'baseball', 'basketball', 'soccer', 'olympics', 
+    'athletes'
+  ];
+  if (sportsKeywords.some(kw => lower.includes(kw))) {
+    return "Sports";
+  }
+
+  // 7. Food & Drink
+  const foodKeywords = [
+    'food', 'cooking', 'cuisine', 'drinks', 'wine', 'beer', 'restaurants'
+  ];
+  if (foodKeywords.some(kw => lower.includes(kw))) {
+    return "Food & Drink";
+  }
+
+  // 8. Other (fallback)
+  return "Other";
+}
+
+// ── Question selection ─────────────────────────────────────────────────────
+function buildSession() {
+  // Check if we have enough history for adaptive weighting (≥3 sessions)
+  let categoryStats = null;
+  let useAdaptiveWeighting = false;
+  
+  try {
+    const sessionsJson = localStorage.getItem('jeopardy_sessions');
+    if (sessionsJson) {
+      const sessions = JSON.parse(sessionsJson);
+      if (sessions.length >= 3) {
+        const statsJson = localStorage.getItem('jeopardy_category_stats');
+        if (statsJson) {
+          categoryStats = JSON.parse(statsJson);
+          useAdaptiveWeighting = true;
+        }
+      }
+    }
+  } catch (e) {
+    // localStorage unavailable or malformed - fall back to base weighting
+    console.warn('Could not load history for adaptive weighting:', e);
+  }
+
+  // Compute performance multipliers if adaptive weighting is enabled
+  let performanceMultipliers = {};
+  
+  if (useAdaptiveWeighting && categoryStats) {
+    // Step 1: Compute accuracy per Category_Type
+    const accuracies = {};
+    for (const type in categoryStats) {
+      const { seen, correct } = categoryStats[type];
+      accuracies[type] = seen > 0 ? correct / seen : 0.5; // default 0.5 if unseen
+    }
+
+    // Step 2: Find min and max accuracy
+    const accValues = Object.values(accuracies);
+    const minAcc = Math.min(...accValues);
+    const maxAcc = Math.max(...accValues);
+    const range = maxAcc - minAcc;
+
+    // Step 3: Compute performance multipliers (1.0 to 2.0)
+    if (range > 0) {
+      for (const type in accuracies) {
+        // Worst category gets 2.0, best gets 1.0, others interpolated linearly
+        performanceMultipliers[type] = 1.0 + (maxAcc - accuracies[type]) / range;
+      }
+    } else {
+      // All accuracies are the same - no adjustment needed
+      for (const type in accuracies) {
+        performanceMultipliers[type] = 1.0;
+      }
+    }
+  }
+
+  // Build weighted pool
+  const pool = [];
+  
+  // Process geography questions
+  allQuestions.geography.forEach(q => {
+    const categoryType = getCategoryType(q.category);
+    const baseWeight = GEO_WEIGHT; // 3 for geography
+    const performanceMult = useAdaptiveWeighting ? (performanceMultipliers[categoryType] || 1.0) : 1.0;
+    const finalWeight = Math.round(baseWeight * performanceMult * 10); // Normalize to int
+    
+    for (let i = 0; i < finalWeight; i++) {
+      pool.push(q);
+    }
+  });
+
+  // Process other questions
+  allQuestions.other.forEach(q => {
+    const categoryType = getCategoryType(q.category);
+    const baseWeight = 1; // 1 for non-geography
+    const performanceMult = useAdaptiveWeighting ? (performanceMultipliers[categoryType] || 1.0) : 1.0;
+    const finalWeight = Math.round(baseWeight * performanceMult * 10); // Normalize to int
+    
+    for (let i = 0; i < finalWeight; i++) {
+      pool.push(q);
+    }
+  });
+
+  // Fisher-Yates shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  // Deduplicate (since entries are repeated in pool based on weight)
+  const seen = new Set();
+  const unique = [];
+  for (const q of pool) {
+    const key = q.question;
+    if (!seen.has(key)) { 
+      seen.add(key); 
+      unique.push(q); 
+    }
+    if (unique.length >= TOTAL_QUESTIONS) break;
+  }
+
+  return unique.slice(0, TOTAL_QUESTIONS);
+}
+
+// ── Game flow ──────────────────────────────────────────────────────────────
+function startGame() {
+  sessionQuestions = buildSession();
+  currentIndex = 0;
+  correctCount = 0;
+  results = [];
+  isPaused = false;
+  SaveManager.clear(); // discard any previous save
+  document.getElementById('pause-overlay').classList.add('hidden');
+  document.getElementById('pause-btn').textContent = '⏸';
+  showScreen('game');
+  loadQuestion();
+}
+
+function loadQuestion(restoreTimer = false) {
+  answered = false;
+  feedback.style.display = 'none';
+  answerInput.value = '';
+  answerInput.className = '';
+  answerInput.disabled = false;
+  submitBtn.disabled = false;
+
+  // Reset cheat detection for new question
+  CheatDetector.reset();
+  questionStartTime = Date.now();
+
+  const q = sessionQuestions[currentIndex];
+  clueCategory.textContent = q.category;
+  clueText.textContent = q.question;
+
+  const sessionLength = sessionQuestions.length;
+  qCounter.textContent = `Question ${currentIndex + 1} / ${sessionLength}`;
+  progressBar.style.width = `${(currentIndex / sessionLength) * 100}%`;
+  scoreHud.textContent = `Score: ${correctCount} / ${currentIndex}`;
+
+  answerInput.focus();
+  startTimer(restoreTimer);
+}
+
+function startTimer(restore = false) {
+  clearInterval(timerInterval);
+  if (!restore) timeLeft = TIMER_SECONDS;
+  updateTimerDisplay();
+
+  timerInterval = setInterval(() => {
+    if (isPaused) return;
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      submitAnswer(true); // auto-submit on timeout
+    }
+  }, 1000);
+}
+
+function pauseGame() {
+  if (answered) return;
+  isPaused = true;
+  document.getElementById('pause-overlay').classList.remove('hidden');
+  document.getElementById('pause-btn').textContent = '▶';
+  document.getElementById('pause-btn').title = 'Resume';
+  answerInput.disabled = true;
+}
+
+function resumeGame() {
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.add('hidden');
+  document.getElementById('pause-btn').textContent = '⏸';
+  document.getElementById('pause-btn').title = 'Pause';
+  answerInput.disabled = false;
+  answerInput.focus();
+}
+
+function saveAndQuit() {
+  clearInterval(timerInterval);
+  SaveManager.save({
+    sessionQuestions,
+    currentIndex,
+    correctCount,
+    results,
+    timeLeft,
+  });
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.add('hidden');
+  showScreen('start');
+  checkForSavedSession(); // refresh the banner
+}
+
+function resumeSavedSession() {
+  const saved = SaveManager.load();
+  if (!saved) return;
+  sessionQuestions = saved.sessionQuestions;
+  currentIndex = saved.currentIndex;
+  correctCount = saved.correctCount;
+  results = saved.results;
+  timeLeft = saved.timeLeft ?? TIMER_SECONDS;
+  isPaused = false;
+  SaveManager.clear();
+  document.getElementById('pause-overlay').classList.add('hidden');
+  document.getElementById('pause-btn').textContent = '⏸';
+  showScreen('game');
+  // Restore HUD state then start timer from saved timeLeft
+  const sessionLength = sessionQuestions.length;
+  qCounter.textContent = `Question ${currentIndex + 1} / ${sessionLength}`;
+  progressBar.style.width = `${(currentIndex / sessionLength) * 100}%`;
+  scoreHud.textContent = `Score: ${correctCount} / ${currentIndex}`;
+  loadQuestion(true /* restoreTimer */);
+}
+
+function checkForSavedSession() {
+  const saved = SaveManager.load();
+  const banner = document.getElementById('saved-session-banner');
+  if (!saved) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const q = saved.currentIndex + 1;
+  const total = saved.sessionQuestions?.length ?? TOTAL_QUESTIONS;
+  const pct = total > 0 ? Math.round((saved.correctCount / saved.currentIndex || 0) * 100) : 0;
+  const when = new Date(saved.savedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('saved-session-info').textContent =
+    `Question ${q} of ${total} · ${saved.correctCount} correct · saved ${when}`;
+  banner.classList.remove('hidden');
+}
+
+function updateTimerDisplay() {
+  timerText.textContent = timeLeft;
+  const circumference = 126; // 2π × r(20)
+  const offset = circumference * (1 - timeLeft / TIMER_SECONDS);
+  timerFg.style.strokeDashoffset = offset;
+
+  // Color shift: green → yellow → red
+  if (timeLeft > 10) timerFg.style.stroke = '#FFD700';
+  else if (timeLeft > 5) timerFg.style.stroke = '#ff9800';
+  else timerFg.style.stroke = '#f44336';
+}
+
+function normalizeAnswer(str) {
+  return str
+    .toLowerCase()
+    .replace(/^(what|who|where|when|which)\s+(is|are|was|were|the|a|an)?\s*/i, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim();
+}
+
+function checkAnswer(userRaw, correctRaw) {
+  const user = normalizeAnswer(userRaw);
+  const correct = normalizeAnswer(correctRaw);
+  if (!user) return false;
+  if (user === correct) return true;
+  // Partial match: user answer is contained in correct or vice versa (handles "Paris" vs "Paris, France")
+  if (correct.includes(user) || user.includes(correct)) return true;
+  return false;
+}
+
+function submitAnswer(timedOut = false) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  answerInput.disabled = true;
+  submitBtn.disabled = true;
+
+  const q = sessionQuestions[currentIndex];
+  const userAnswer = answerInput.value.trim();
+  const isCorrect = checkAnswer(userAnswer, q.answer);
+
+  if (isCorrect) correctCount++;
+
+  // Calculate elapsed time in seconds
+  const elapsed = (Date.now() - questionStartTime) / 1000;
+
+  // Get cheat detection flags
+  const cheatFlags = CheatDetector.getFlags(userAnswer, elapsed);
+
+  // Get category type for stats tracking
+  const categoryType = getCategoryType(q.category);
+
+  results.push({
+    question: q.question,
+    category: q.category,
+    categoryType, // Add category type for stats accumulation
+    correctAnswer: q.answer,
+    userAnswer,
+    isCorrect,
+    timedOut: timedOut && !userAnswer,
+    cheatFlags, // Store cheat detection flags
+    disputed: false, // Initialize as not disputed
+  });
+
+  // Instant advance - no feedback, no delay
+  advance();
+}
+
+function advance() {
+  currentIndex++;
+  // Use actual session length in case pool had fewer than 50 questions
+  if (currentIndex >= sessionQuestions.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  progressBar.style.width = '100%';
+  showScreen('results');
+
+  // Calculate counts for session record
+  let correct = 0;
+  let incorrect = 0;
+  let skipped = 0;
+  let cheatFlagged = 0;
+  let disputed = 0;
+
+  for (const r of results) {
+    const isUndisputedCheat = r.cheatFlags && r.cheatFlags.length > 0 && !r.disputed;
+    
+    if (r.disputed) {
+      disputed++;
+    }
+    
+    if (isUndisputedCheat) {
+      cheatFlagged++;
+    } else if (r.timedOut) {
+      skipped++;
+    } else if (r.isCorrect) {
+      correct++;
+    } else {
+      incorrect++;
+    }
+  }
+
+  // Display score (excluding undisputed cheat flags)
+  const sessionLength = sessionQuestions.length;
+  const pct = Math.round((correct / sessionLength) * 100);
+  document.getElementById('score-display').textContent = `${correct} / ${sessionLength}`;
+  document.getElementById('score-label').textContent = `${pct}% correct`;
+
+  // Trigger celebration if score >= 40 (excluding undisputed cheat flags)
+  if (correct >= 40) {
+    triggerCelebration();
+  }
+
+  // Render breakdown with cheat flag indicators
+  const breakdown = document.getElementById('results-breakdown');
+  breakdown.innerHTML = results.map((r, i) => {
+    const hasCheats = r.cheatFlags && r.cheatFlags.length > 0 && !r.disputed;
+    const cheatIndicator = hasCheats 
+      ? `<span class="cheat-indicator" title="This answer was flagged as possibly looked up">⚠️</span>` 
+      : '';
+    const disputeBtn = hasCheats 
+      ? `<button class="dispute-btn" data-index="${i}">I didn't cheat</button>` 
+      : '';
+    
+    return `
+      <div class="result-item">
+        <div class="ri-cat">${r.category} ${cheatIndicator}</div>
+        <div class="ri-q">${i + 1}. ${r.question}</div>
+        ${r.isCorrect
+          ? `<div class="ri-correct">✓ ${r.userAnswer || r.correctAnswer}</div>`
+          : r.timedOut
+            ? `<div class="ri-skipped">⏱ Skipped — ${r.correctAnswer}</div>`
+            : `<div class="ri-wrong">✗ You: "${r.userAnswer || '—'}" → ${r.correctAnswer}</div>`
+        }
+        ${disputeBtn}
+      </div>
+    `;
+  }).join('');
+
+  // Attach dispute button handlers
+  document.querySelectorAll('.dispute-btn').forEach(btn => {
+    btn.addEventListener('click', handleDispute);
+  });
+
+  // Save session to localStorage
+  const sessionId = `session_${Date.now()}`;
+  const sessionRecord = {
+    id: sessionId,
+    timestamp: new Date().toISOString(),
+    totalQuestions: sessionLength,
+    correct,
+    incorrect,
+    skipped,
+    cheatFlagged,
+    disputed,
+    pct
+  };
+
+  StatsManager.saveSession(sessionRecord);
+  StatsManager.updateCategoryStats(results);
+  StatsManager.updateSuspectedCheats(sessionId, cheatFlagged);
+  StatsManager.saveLastSessionResults(results);
+  SaveManager.clear(); // session complete — discard any save
+}
+
+/**
+ * Handle dispute button click - removes cheat flag and recalculates score
+ * @param {Event} e - Click event from dispute button
+ */
+function handleDispute(e) {
+  const index = parseInt(e.target.dataset.index);
+  const result = results[index];
+  
+  // Mark as disputed and remove cheat flag
+  result.disputed = true;
+  
+  // Recalculate score
+  let correct = 0;
+  let cheatFlagged = 0;
+  
+  for (const r of results) {
+    const isUndisputedCheat = r.cheatFlags && r.cheatFlags.length > 0 && !r.disputed;
+    
+    if (isUndisputedCheat) {
+      cheatFlagged++;
+    } else if (r.isCorrect && !r.timedOut) {
+      correct++;
+    }
+  }
+  
+  // Update display
+  const sessionLength = sessionQuestions.length;
+  const pct = Math.round((correct / sessionLength) * 100);
+  document.getElementById('score-display').textContent = `${correct} / ${sessionLength}`;
+  document.getElementById('score-label').textContent = `${pct}% correct`;
+  
+  // Re-render results to remove the cheat indicator and dispute button
+  showResults();
+}
+
+// ── Celebration Animation ──────────────────────────────────────────────────
+let confettiEngine = null;
+
+/**
+ * Trigger celebration animation when score >= 40
+ * Shows confetti burst and congratulatory message
+ */
+function triggerCelebration() {
+  // Initialize confetti engine if not already created
+  if (!confettiEngine) {
+    const canvas = document.getElementById('confetti-canvas');
+    confettiEngine = new ConfettiEngine(canvas);
+  }
+
+  // Launch confetti animation
+  confettiEngine.launch();
+
+  // Show celebration message
+  const celebrationMsg = document.getElementById('celebration-msg');
+  celebrationMsg.classList.add('show');
+
+  // Hide message after 3 seconds
+  setTimeout(() => {
+    celebrationMsg.classList.remove('show');
+  }, 3000);
+}
+
+// ── Stats View Loading ────────────────────────────────────────────────────
+/**
+ * Load and render the Stats View with session history and category breakdown
+ * Called whenever the Stats screen is shown
+ */
+function loadStatsView() {
+  // Get data from StatsManager
+  const sessions = StatsManager.getSessions();
+  const categoryStats = StatsManager.getCategoryStats();
+  const cheats = StatsManager.getSuspectedCheats();
+
+  // ── Render Session History ──
+  const sessionList = document.getElementById('session-list');
+  
+  if (sessions.length === 0) {
+    // Empty state
+    sessionList.innerHTML = '<div class="stats-empty">No sessions yet. Complete a practice session to see your stats!</div>';
+  } else {
+    // Sort sessions by timestamp descending (most recent first)
+    const sortedSessions = [...sessions].sort((a, b) => 
+      new Date(b.timestamp) - new Date(a.timestamp)
+    );
+
+    sessionList.innerHTML = sortedSessions.map(session => {
+      const date = new Date(session.timestamp).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      
+      const cheatInfo = session.cheatFlagged > 0 
+        ? ` <span style="color:#ff9800;">(${session.cheatFlagged} flagged)</span>` 
+        : '';
+      
+      return `
+        <div class="session-item">
+          <span class="session-date">${date}</span> — 
+          <strong>${session.correct}/${session.totalQuestions}</strong> 
+          (${session.pct}%)${cheatInfo}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── Render Category Breakdown ──
+  const categoryList = document.getElementById('category-list');
+  
+  const categoryTypes = Object.keys(categoryStats);
+  
+  if (categoryTypes.length === 0) {
+    // Empty state
+    categoryList.innerHTML = '<div class="stats-empty">No data yet. Complete a practice session to see category breakdown!</div>';
+  } else {
+    // Calculate accuracy for each category and sort by accuracy ascending (weakest first)
+    const categoryData = categoryTypes.map(type => {
+      const { seen, correct } = categoryStats[type];
+      const accuracy = seen > 0 ? (correct / seen) * 100 : 0;
+      return { type, seen, correct, accuracy };
+    }).sort((a, b) => a.accuracy - b.accuracy); // Sort weakest first
+
+    categoryList.innerHTML = categoryData.map(cat => {
+      return `
+        <div class="category-item">
+          <span class="category-name">${cat.type}</span>: 
+          ${cat.correct}/${cat.seen} correct 
+          (<strong>${cat.accuracy.toFixed(1)}%</strong>)
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── Display Lifetime Suspected Cheats ──
+  // Add a section for lifetime cheat total if there are any
+  if (cheats.lifetimeTotal > 0) {
+    // Check if cheat section already exists to avoid duplicates
+    let cheatSection = document.getElementById('cheat-lifetime-section');
+    if (!cheatSection) {
+      cheatSection = document.createElement('div');
+      cheatSection.id = 'cheat-lifetime-section';
+      cheatSection.style.cssText = 'background: rgba(255,152,0,0.1); border: 1px solid #ff9800; border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: center;';
+      
+      // Insert before the buttons
+      const statsScreen = document.getElementById('stats-screen');
+      const backBtn = document.getElementById('back-btn');
+      statsScreen.insertBefore(cheatSection, backBtn);
+    }
+    
+    cheatSection.innerHTML = `
+      <div style="color: #ff9800; font-size: 0.9rem; margin-bottom: 4px;">Suspected Cheats (Lifetime)</div>
+      <div style="color: #fff; font-size: 1.5rem; font-weight: bold;">${cheats.lifetimeTotal}</div>
+      <div style="color: #aac4ff; font-size: 0.75rem; margin-top: 4px;">Answers flagged as possibly looked up</div>
+    `;
+  } else {
+    // Remove cheat section if it exists but there are no cheats
+    const cheatSection = document.getElementById('cheat-lifetime-section');
+    if (cheatSection) {
+      cheatSection.remove();
+    }
+  }
+}
+
+// ── Event listeners ────────────────────────────────────────────────────────
+// Start screen buttons
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('stats-btn-start').addEventListener('click', () => {
+  previousScreen = 'start';
+  loadStatsView(); // Load stats data before showing screen
+  showScreen('stats');
+});
+
+// Results screen buttons
+document.getElementById('play-again-btn').addEventListener('click', startGame);
+document.getElementById('stats-btn-results').addEventListener('click', () => {
+  previousScreen = 'results';
+  loadStatsView(); // Load stats data before showing screen
+  showScreen('stats');
+});
+
+// Stats screen buttons
+document.getElementById('back-btn').addEventListener('click', () => {
+  showScreen(previousScreen); // Return to wherever we came from (start or results)
+});
+document.getElementById('reset-stats-btn').addEventListener('click', () => {
+  if (confirm('Are you sure you want to reset all stats? This cannot be undone.')) {
+    const success = StatsManager.resetAll();
+    if (success) {
+      alert('All stats have been reset.');
+      // Refresh the stats display
+      showScreen('start');
+    } else {
+      alert('Failed to reset stats. Please try again.');
+    }
+  }
+});
+
+// Game screen controls
+submitBtn.addEventListener('click', () => submitAnswer(false));
+answerInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !answered) submitAnswer(false);
+});
+document.getElementById('pause-btn').addEventListener('click', () => {
+  isPaused ? resumeGame() : pauseGame();
+});
+document.getElementById('resume-btn').addEventListener('click', resumeGame);
+document.getElementById('save-quit-btn').addEventListener('click', saveAndQuit);
+
+// Saved session banner buttons
+document.getElementById('resume-saved-btn').addEventListener('click', resumeSavedSession);
+document.getElementById('discard-saved-btn').addEventListener('click', () => {
+  SaveManager.clear();
+  checkForSavedSession();
+});
+
+// ── Cheat Detection Event Listeners ───────────────────────────────────────
+// Paste detection
+answerInput.addEventListener('paste', () => {
+  CheatDetector.onPaste();
+});
+
+// Focus loss detection (tab switch or window blur)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    CheatDetector.onFocusLoss();
+  }
+});
+
+window.addEventListener('blur', () => {
+  CheatDetector.onFocusLoss();
+});
+
+// ── Go ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

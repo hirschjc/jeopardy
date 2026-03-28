@@ -1,0 +1,6 @@
+questions.json
+combined_season1-41.tsv
+JEOPARDY_CSV.csv
+.DS_Store
+__pycache__/
+*.pyc
